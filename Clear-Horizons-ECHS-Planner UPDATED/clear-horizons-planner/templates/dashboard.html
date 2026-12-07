@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Week{% endblock %}
+{% block content %}
+<div class="layout">
+  <section>
+    <div class="weekbar">
+      <a class="btn ghost small" href="{{ url_for('dashboard', w=prev_week.isoformat()) }}" aria-label="Previous week">&larr;</a>
+      <h1>Week of {{ week|pretty_date }}</h1>
+      <a class="btn ghost small" href="{{ url_for('dashboard', w=next_week.isoformat()) }}" aria-label="Next week">&rarr;</a>
+      <a class="btn ghost small" href="{{ url_for('dashboard') }}">Today</a>
+    </div>
+
+    {% if crunch %}
+    <div class="banner crunch">
+      <strong>Crunch week</strong>: {{ total }} things are due this week.
+      <a href="{{ url_for('timebox') }}">Block out study time</a> before it gets heavy.
+    </div>
+    {% else %}
+    <div class="banner normal">
+      <strong>Normal week</strong>: {{ total }} thing{{ '' if total == 1 else 's' }} due. You've got room to breathe.
+    </div>
+    {% endif %}
+
+    <div class="days">
+      {% for d in days %}
+      <article class="day {{ 'is-today' if d.date == today }}">
+        <h3>{{ d.date.strftime('%A') }} <span>{{ d.date.strftime('%b') }} {{ d.date.day }}</span></h3>
+        {% if not d['items'] %}<p class="empty">Nothing due</p>{% endif %}
+        {% for a in d['items'] %}
+        <div class="item kind-{{ a.kind|lower }} {{ 'done' if a.done }}">
+          <div class="item-main">
+            <span class="chip">{{ a.kind }}</span>
+            <strong>{{ a.title }}</strong>
+            <span class="muted">{{ a.class_name }}</span>
+          </div>
+          <div class="item-actions">
+            <form method="post" action="{{ url_for('toggle_assignment', aid=a.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+              <button class="link">{{ 'Undo' if a.done else 'Done' }}</button>
+            </form>
+            <a class="link" href="{{ url_for('edit_assignment', aid=a.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete_assignment', aid=a.id) }}" data-confirm="Delete this assignment?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+              <button class="link danger">Delete</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Add assignment</h2>
+      <form method="post" action="{{ url_for('add_assignment') }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Class <input name="class_name" placeholder="e.g. ISM 3011" maxlength="60" required></label>
+        <label>Title <input name="title" placeholder="e.g. Unit 3 exam" maxlength="120" required></label>
+        <label>Type
+          <select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select>
+        </label>
+        <label>Due date <input type="date" name="due_date" value="{{ default_due.isoformat() }}" required></label>
+        <button class="btn primary">Add &amp; check my week</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Next 8 weeks</h2>
+      <ul class="ahead">
+        {% for w in ahead %}
+        <li>
+          <a href="{{ url_for('dashboard', w=w.start.isoformat()) }}" class="{{ 'crunch' if w.count > 1 else ('some' if w.count == 1 else '') }}">
+            <span>{{ w.start|pretty_date }}</span>
+            <b>{{ w.count }}</b>
+            <em>{{ 'Crunch' if w.count > 1 else ('OK' if w.count else '-') }}</em>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='app.js') }}"></script>{% endblock %}

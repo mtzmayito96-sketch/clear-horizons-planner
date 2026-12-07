@@ -1,0 +1,18 @@
+# Optional: free hosting on Render (https://render.com).
+# Free plan = good for a class project/demo. Data (accounts, assignments) resets
+# whenever the app restarts or redeploys, and the site sleeps when nobody visits.
+services:
+  - type: web
+    name: clear-horizons-ech-planner
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --bind 0.0.0.0:$PORT
+    healthCheckPath: /login
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_TZ
+        value: America/Chicago

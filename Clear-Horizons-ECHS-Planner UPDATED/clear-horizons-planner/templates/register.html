@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="card auth">
+  <img class="crest" src="{{ url_for('static', filename='logo.png') }}" alt="Clear Horizons Early College High School crest">
+  <h1>Create your account</h1>
+  <p class="muted">Free, and your planner stays private to you.</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username <input name="username" autocomplete="username" required minlength="3" maxlength="30" autofocus></label>
+    <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
+    <label>Confirm password <input type="password" name="confirm" autocomplete="new-password" required minlength="8"></label>
+    <button class="btn primary">Sign up</button>
+  </form>
+  <p class="muted">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Time Boxer{% endblock %}
+{% block content %}
+<div class="weekbar">
+  <a class="btn ghost small" href="{{ url_for('timebox', day=prev_day.isoformat()) }}" aria-label="Previous day">&larr;</a>
+  <h1>{{ day.strftime('%A') }}, {{ day|pretty_date }}</h1>
+  <a class="btn ghost small" href="{{ url_for('timebox', day=next_day.isoformat()) }}" aria-label="Next day">&rarr;</a>
+  <a class="btn ghost small" href="{{ url_for('timebox') }}">Today</a>
+</div>
+{% if crunch_week %}
+<div class="banner crunch"><strong>Crunch week</strong>: this week is heavy, so protect your study blocks.</div>
+{% endif %}
+
+<div class="layout">
+  <section>
+    <div class="card timer" id="timer" data-default="25">
+      <div class="timer-label" id="timer-label">Focus timer</div>
+      <div class="timer-clock" id="timer-clock" aria-live="off">25:00</div>
+      <div class="row center">
+        <button class="btn primary" id="timer-toggle" type="button">Start</button>
+        <button class="btn ghost" id="timer-reset" type="button">Reset</button>
+      </div>
+      <div class="row center presets">
+        <button class="chip-btn" type="button" data-min="15">15</button>
+        <button class="chip-btn" type="button" data-min="25">25</button>
+        <button class="chip-btn" type="button" data-min="50">50</button>
+        <label class="inline">Custom min <input type="number" id="timer-custom" min="1" max="240" placeholder="30"></label>
+      </div>
+      <p class="timer-done" id="timer-done" hidden>Time's up! Take a short break.</p>
+    </div>
+
+    <div class="timeline" style="height: {{ grid_height }}px">
+      {% for h in hours %}
+      <div class="hour" style="height: {{ hour_px }}px"><span>{{ ((h % 12) or 12) }} {{ 'AM' if h < 12 else 'PM' }}</span></div>
+      {% endfor %}
+      <div class="blocks">
+        {% for b in blocks %}
+        <div class="block" style="top: {{ b.top }}px; height: {{ b.height }}px">
+          <div class="block-text">
+            <strong>{{ b.label }}</strong>
+            <small>{{ b.start_min|clock }} to {{ b.end_min|clock }}{% if b.class_name %} · {{ b.class_name }}{% endif %}</small>
+          </div>
+          <div class="block-actions">
+            <button type="button" class="link focus" data-minutes="{{ b.minutes }}" data-label="{{ b.label }}">Focus</button>
+            <form method="post" action="{{ url_for('delete_block', bid=b.id) }}" data-confirm="Remove this time block?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link danger">Remove</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Add a time block</h2>
+      <form method="post" action="{{ url_for('add_block') }}" class="stack" id="block-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="day" value="{{ day.isoformat() }}">
+        <label>What will you do? <input name="label" id="block-label" maxlength="120" placeholder="e.g. Study for ISM exam" required></label>
+        <label>Class (optional) <input name="class_name" id="block-class" maxlength="60"></label>
+        <div class="row">
+          <label>Start <input type="time" name="start" value="16:00" required></label>
+          <label>End <input type="time" name="end" value="17:00" required></label>
+        </div>
+        <button class="btn primary">Add block</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Due today</h2>
+      {% if not due %}<p class="muted">Nothing due this day.</p>{% endif %}
+      <ul class="plain">
+        {% for a in due %}
+        <li class="kind-{{ a.kind|lower }}"><span class="chip">{{ a.kind }}</span> {{ a.title }} <span class="muted">({{ a.class_name }})</span>
+          <button type="button" class="link prefill" data-label="Work on {{ a.title }}" data-class="{{ a.class_name }}">Box it</button></li>
+        {% endfor %}
+      </ul>
+      {% if soon %}
+      <h2 class="sub">Coming up</h2>
+      <ul class="plain">
+        {% for a in soon %}
+        <li class="kind-{{ a.kind|lower }}"><span class="chip">{{ a.kind }}</span> {{ a.title }}
+          <span class="muted">{{ a.due_date|pretty_date }}</span>
+          <button type="button" class="link prefill" data-label="Work on {{ a.title }}" data-class="{{ a.class_name }}">Box it</button></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='timer.js') }}"></script>
+{% endblock %}

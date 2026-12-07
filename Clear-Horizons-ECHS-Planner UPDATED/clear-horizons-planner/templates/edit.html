@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Edit assignment{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>Edit assignment</h1>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Class <input name="class_name" value="{{ a.class_name }}" maxlength="60" required></label>
+    <label>Title <input name="title" value="{{ a.title }}" maxlength="120" required></label>
+    <label>Type
+      <select name="kind">
+        {% for k in kinds %}<option {{ 'selected' if k == a.kind }}>{{ k }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Due date <input type="date" name="due_date" value="{{ a.due_date }}" required></label>
+    <div class="row">
+      <button class="btn primary">Save changes</button>
+      <a class="btn ghost" href="{{ url_for('dashboard', w=a.due_date) }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
